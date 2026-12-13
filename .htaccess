@@ -1,0 +1,60 @@
+# =========================================
+# Keamanan dasar - PASSMEKSA
+# =========================================
+
+# Nonaktifkan directory listing
+Options -Indexes
+
+# Blokir dependency build (Tailwind CLI)
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+    RewriteRule ^(node_modules|vendor)/ - [F,L]
+</IfModule>
+
+# Cache aset statis. URL aset sudah memakai versi ?v= dari asset_url().
+<IfModule mod_headers.c>
+    <FilesMatch "\.(css|js|webp|png|jpe?g|woff2)$">
+        Header set Cache-Control "public, max-age=31536000, immutable"
+    </FilesMatch>
+</IfModule>
+
+# Kompresi aset teks.
+<IfModule mod_deflate.c>
+    AddOutputFilterByType DEFLATE text/css application/javascript application/json image/svg+xml
+</IfModule>
+
+# Utilitas pembuatan admin hanya boleh lewat terminal (CLI)
+<Files "buat_admin.php">
+    <IfModule mod_authz_core.c>
+        Require all denied
+    </IfModule>
+    <IfModule !mod_authz_core.c>
+        Order allow,deny
+        Deny from all
+    </IfModule>
+</Files>
+
+# Blokir dokumentasi dan file build dari akses web
+<FilesMatch "^(README\.md|package(-lock)?\.json|tailwind\.config\.js|\.gitignore)$">
+    <IfModule mod_authz_core.c>
+        Require all denied
+    </IfModule>
+    <IfModule !mod_authz_core.c>
+        Order allow,deny
+        Deny from all
+    </IfModule>
+</FilesMatch>
+
+# Blokir file sensitif (dump SQL, log, env, backup)
+<FilesMatch "\.(sql|log|env|ini|sh|bat|bak|old|swp)$">
+    <IfModule mod_authz_core.c>
+        Require all denied
+    </IfModule>
+    <IfModule !mod_authz_core.c>
+        Order allow,deny
+        Deny from all
+    </IfModule>
+</FilesMatch>
+
+# Default halaman utama
+DirectoryIndex index.php index.html

@@ -1,0 +1,11 @@
+# Blokir eksekusi/akses script yang tidak sengaja terunggah.
+# Folder ini hanya boleh berisi file gambar.
+<FilesMatch "\.(php|phtml|phar|php[0-9]?|cgi|pl|py|sh|bat|exe|js|html?)$">
+    <IfModule mod_authz_core.c>
+        Require all denied
+    </IfModule>
+    <IfModule !mod_authz_core.c>
+        Order allow,deny
+        Deny from all
+    </IfModule>
+</FilesMatch>

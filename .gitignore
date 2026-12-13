@@ -1,0 +1,17 @@
+# Konfigurasi lokal & rahasia
+includes/config.php
+
+# Dependency build (Tailwind CLI)
+node_modules/
+
+# Log dan backup
+logs/*.log
+backups/
+*.bak
+
+# Environment & dependency lain
+.env
+vendor/
+*.zip
+Thumbs.db
+.DS_Store
