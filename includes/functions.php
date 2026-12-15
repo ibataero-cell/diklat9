@@ -283,32 +283,50 @@ function format_phone_id(string $phone): string
     return $normalized;
 }
 
-function send_whatsapp_token(string $nama, string $no_hp, string $token, array $config): bool
+function whatsapp_token_notice_message(string $nama): string
+{
+    $pesan = "*PEMBERITAHUAN PEMILIHAN DIKLAT 9 PASSMEKSA*\n\n";
+    $pesan .= "Halo kak, *$nama*! 👋\n";
+    $pesan .= "Pendaftaran akun Anda telah disetujui Admin.\n\n";
+    $pesan .= "Kode token akses Anda dikirim di *pesan berikutnya* (hanya berisi 10 karakter).\n\n";
+    $pesan .= "Tekan lama pesan token tersebut, pilih *Salin* (Copy), lalu tempel di kolom Kode Token pada halaman utama. Anda juga bisa menekan tombol *Tempel* di halaman depan.\n\n";
+    $pesan .= "_Mohon rahasiakan token ini. Satu token hanya berlaku untuk satu suara._\n\n";
+    $pesan .= "Terima kasih,\nPanitia Diklat 9 PASSMEKSA";
+
+    return $pesan;
+}
+
+function fonnte_response_status(string $response): array
+{
+    $decoded = json_decode($response, true);
+    if (!is_array($decoded)) {
+        return [false, 'respons bukan JSON'];
+    }
+
+    $status = $decoded['status'] ?? false;
+    if ($status === true || $status === 1 || $status === 'true') {
+        return [true, ''];
+    }
+
+    return [false, (string) ($decoded['reason'] ?? 'status tidak diketahui')];
+}
+
+function send_fonnte_message(string $no_hp, string $message, array $config, string $label = ''): bool
 {
     $apiKey = trim((string) ($config['fonnte_api_key'] ?? ''));
     if ($apiKey === '' || str_starts_with($apiKey, 'ISI_API_KEY')) {
         return false;
     }
 
-    $pesan = "*PEMBERITAHUAN PEMILIHAN DIKLAT 9 PASSMEKSA*\n\n";
-    $pesan .= "Halo kak, *$nama*! 👋\n";
-    $pesan .= "Pendaftaran akun Anda telah disetujui Admin.\n\n";
-    $pesan .= "Berikut adalah KODE TOKEN akses Anda:\n";
-    $pesan .= "----------------------------------\n";
-    $pesan .= "🔐 *$token* 🔐\n";
-    $pesan .= "----------------------------------\n\n";
-    $pesan .= "Silakan masukkan token di atas pada halaman utama untuk mulai memilih.\n";
-    $pesan .= "_Mohon rahasiakan token ini. Satu token hanya berlaku untuk satu suara._\n\n";
-    $pesan .= "Terima kasih,\nPanitia Diklat 9 PASSMEKSA";
-
     $curl = curl_init();
     curl_setopt_array($curl, [
         CURLOPT_URL => 'https://api.fonnte.com/send',
         CURLOPT_RETURNTRANSFER => true,
         CURLOPT_CUSTOMREQUEST => 'POST',
-        CURLOPT_POSTFIELDS => ['target' => $no_hp, 'message' => $pesan],
+        CURLOPT_POSTFIELDS => ['target' => $no_hp, 'message' => $message],
         CURLOPT_HTTPHEADER => ['Authorization: ' . $apiKey],
-        CURLOPT_TIMEOUT => 15,
+        CURLOPT_CONNECTTIMEOUT => 5,
+        CURLOPT_TIMEOUT => 10,
     ]);
 
     $response = curl_exec($curl);
@@ -316,12 +334,32 @@ function send_whatsapp_token(string $nama, string $no_hp, string $token, array $
     $error = curl_error($curl);
     curl_close($curl);
 
+    $prefix = 'Fonnte send failed' . ($label !== '' ? ' (' . $label . ')' : '') . ': HTTP ';
+
     if ($response === false || $httpCode < 200 || $httpCode >= 300) {
-        app_log('Fonnte send failed: HTTP ' . $httpCode . ' ' . $error);
+        app_log($prefix . $httpCode . ' ' . $error);
+        return false;
+    }
+
+    $wa = fonnte_response_status((string) $response);
+    if (!$wa[0]) {
+        app_log($prefix . $httpCode . ' ' . $wa[1]);
         return false;
     }
 
     return true;
+}
+
+function send_whatsapp_token(string $nama, string $no_hp, string $token, array $config): bool
+{
+    if (!send_fonnte_message($no_hp, whatsapp_token_notice_message($nama), $config, 'pemberitahuan')) {
+        return false;
+    }
+
+    // Jeda singkat agar pesan token terkirim setelah pesan pemberitahuan.
+    usleep(800000);
+
+    return send_fonnte_message($no_hp, $token, $config, 'token');
 }
 
 function handle_image_upload(array $file, string $uploadDir, int $maxBytes = 2097152): array

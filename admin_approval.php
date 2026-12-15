@@ -172,7 +172,15 @@ include __DIR__ . '/includes/partials/head.php';
                                     <div class="min-w-0">
                                         <p class="data-value truncate"><?php echo e($r2['nama']); ?></p>
                                         <p class="data-label mt-2">Token Akses</p>
-                                        <code class="mt-1 inline-block select-all rounded-lg border border-gold/30 bg-gold-soft px-2.5 py-1.5 font-mono text-sm font-bold tracking-[0.18em] text-gold-ink"><?php echo e($r2['token']); ?></code>
+                                        <div class="mt-1 flex flex-wrap items-center gap-2">
+                                            <code class="select-all rounded-lg border border-gold/30 bg-gold-soft px-2.5 py-1.5 font-mono text-sm font-bold tracking-[0.18em] text-gold-ink"><?php echo e($r2['token']); ?></code>
+                                            <button type="button" class="btn btn-secondary btn-sm"
+                                                    data-copy-token="<?php echo e($r2['token']); ?>"
+                                                    title="Salin token <?php echo e($r2['nama']); ?>">
+                                                <?php echo ui_icon('copy', 'h-4 w-4'); ?>
+                                                <span data-copy-label>Salin</span>
+                                            </button>
+                                        </div>
                                     </div>
                                     <div class="flex shrink-0 flex-col items-end gap-1">
                                         <span class="badge badge-success whitespace-nowrap">Aktif</span>
@@ -220,7 +228,15 @@ include __DIR__ . '/includes/partials/head.php';
                                     <tr>
                                         <td class="font-semibold text-navy"><?php echo e($r2['nama']); ?></td>
                                         <td>
-                                            <code class="select-all rounded-lg border border-gold/30 bg-gold-soft px-2 py-1 font-mono text-xs font-bold tracking-[0.18em] text-gold-ink"><?php echo e($r2['token']); ?></code>
+                                            <div class="flex items-center gap-2">
+                                                <code class="select-all rounded-lg border border-gold/30 bg-gold-soft px-2 py-1 font-mono text-xs font-bold tracking-[0.18em] text-gold-ink"><?php echo e($r2['token']); ?></code>
+                                                <button type="button" class="btn btn-secondary btn-sm"
+                                                        data-copy-token="<?php echo e($r2['token']); ?>"
+                                                        title="Salin token <?php echo e($r2['nama']); ?>">
+                                                    <?php echo ui_icon('copy', 'h-4 w-4'); ?>
+                                                    <span data-copy-label>Salin</span>
+                                                </button>
+                                            </div>
                                         </td>
                                         <td>
                                             <div class="flex flex-wrap gap-1">
@@ -283,7 +299,7 @@ include __DIR__ . '/includes/partials/head.php';
 
     <?php include __DIR__ . '/includes/partials/modal.php'; ?>
     <?php
-    $pageScripts = ['assets/js/script.js', 'assets/js/admin_realtime.js'];
+    $pageScripts = ['assets/js/script.js', 'assets/js/token-tools.js', 'assets/js/admin_realtime.js'];
     include __DIR__ . '/includes/partials/footer_scripts.php';
     ?>
 </body>

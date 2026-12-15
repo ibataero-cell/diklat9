@@ -262,6 +262,7 @@ include __DIR__ . '/includes/partials/head.php';
                         <div>
                             <label for="foto_paslon" class="label">Foto Paslon</label>
                             <input id="foto_paslon" type="file" name="foto" accept="image/jpeg,image/png,image/webp" required class="block w-full text-xs text-muted file:mr-3 file:rounded-lg file:border-0 file:bg-navy file:px-3 file:py-2 file:text-xs file:font-bold file:text-white hover:file:bg-navy-600">
+                            <p class="form-hint">Gunakan foto <strong>portrait 3:4</strong> (disarankan <strong>900&times;1200 px</strong>). Format JPG, PNG, atau WebP, maksimal 2 MB.</p>
                         </div>
                         <div>
                             <label for="visi_paslon" class="label">Visi</label>
@@ -393,6 +394,7 @@ include __DIR__ . '/includes/partials/head.php';
                 <div>
                     <label for="edit_foto" class="label">Ganti Foto (Opsional)</label>
                     <input id="edit_foto" type="file" name="foto" accept="image/jpeg,image/png,image/webp" class="block w-full text-xs text-muted file:mr-3 file:rounded-lg file:border-0 file:bg-navy file:px-3 file:py-2 file:text-xs file:font-bold file:text-white hover:file:bg-navy-600">
+                    <p class="form-hint">Gunakan foto <strong>portrait 3:4</strong> (disarankan <strong>900&times;1200 px</strong>). Format JPG, PNG, atau WebP, maksimal 2 MB.</p>
                 </div>
 
                 <div class="modal-actions">

@@ -98,7 +98,14 @@ include __DIR__ . '/includes/partials/head.php';
 
                         <form class="slip-form" method="POST">
                             <?php echo csrf_field(); ?>
-                            <label class="field-label" for="token">Kode Token</label>
+                            <div class="slip-label-row">
+                                <label class="field-label" for="token">Kode Token</label>
+                                <button type="button" class="btn btn-secondary btn-sm slip-paste" data-token-paste
+                                        <?php echo $electionOpen ? '' : 'disabled'; ?>>
+                                    <?php echo ui_icon('clipboard', 'h-4 w-4'); ?>
+                                    <span>Tempel</span>
+                                </button>
+                            </div>
                             <div class="slip-field">
                                 <input id="token"
                                        class="token-input"
@@ -114,7 +121,7 @@ include __DIR__ . '/includes/partials/head.php';
                                        autocapitalize="characters"
                                        spellcheck="false"
                                        inputmode="text"
-                                       aria-describedby="token-help"
+                                       aria-describedby="token-help token-paste-note"
                                        <?php echo $electionOpen ? '' : 'disabled'; ?>>
                                 <button type="submit" name="login" class="btn btn-primary slip-submit"
                                         <?php echo $electionOpen ? '' : 'disabled'; ?>>
@@ -122,6 +129,7 @@ include __DIR__ . '/includes/partials/head.php';
                                     <?php echo ui_icon('arrow-right', 'h-4 w-4'); ?>
                                 </button>
                             </div>
+                            <p class="slip-paste-note" id="token-paste-note" data-token-paste-note role="status" aria-live="polite" hidden></p>
                         </form>
 
                         <p class="slip-hint" id="token-help">Belum punya token? <a href="daftar.php">Daftar sekarang</a></p>
@@ -241,7 +249,7 @@ include __DIR__ . '/includes/partials/head.php';
 
     <?php include __DIR__ . '/includes/partials/public_footer.php'; ?>
     <?php
-    $pageScripts = ['assets/js/lentera.js'];
+    $pageScripts = ['assets/js/lentera.js', 'assets/js/token-tools.js'];
     include __DIR__ . '/includes/partials/footer_scripts.php';
     ?>
 </body>
