@@ -10,7 +10,7 @@ Aplikasi pemilihan Ketua & Wakil Diklat 9 PASSMEKSA. Dibangun dengan PHP prosedu
 - Satu token hanya dapat menghasilkan satu suara, dijaga oleh transaksi database dan unique index.
 - Dashboard admin: statistik suara, grafik per kandidat dan per generasi, log suara terbaru.
 - CRUD kandidat dengan upload foto yang divalidasi; kandidat terkunci saat pemilihan dibuka.
-- Siklus status pemilihan draft, dibuka, ditutup, dan final, lengkap dengan jadwal buka/tutup otomatis.
+- Siklus status pemilihan draft, dibuka, ditutup, dan final dengan jadwal buka/tutup otomatis di server: Draft ke Dibuka saat `opens_at` tiba (bila minimal satu kandidat), Dibuka ke Ditutup saat `closes_at` lewat, dan Draft langsung ke Ditutup bila kedua waktu sudah lewat.
 - Hasil final dapat dibuka kembali ke status ditutup untuk koreksi, atau diganti dengan siklus baru.
 - Reset data suara hanya saat draft, dengan arsip otomatis ke `votes_archive`; hapus pendaftar yang sudah memilih ditolak.
 - Siklus baru mengarsipkan suara ke `votes_archive` dan data pemilih ke `pendaftar_archive`, lalu mengosongkan data aktif tanpa menghapus kandidat.
@@ -27,6 +27,18 @@ Aplikasi pemilihan Ketua & Wakil Diklat 9 PASSMEKSA. Dibangun dengan PHP prosedu
 Seluruh halaman publik (`index.php`, `daftar.php`, `akses_rahasia.php`, `vote.php`, `terimakasih.php`) dan halaman admin (`admin.php`, `admin_approval.php`, `admin_pemilihan.php`, `admin_laporan.php`, `admin_audit.php`) sudah memakai partial bersama di `includes/partials/` dan komponen di `assets/css/tailwind.input.css`. Tabel admin ditampilkan sebagai card pada layar kecil.
 
 Statistik, grafik, log 5 suara terakhir, dan badge pending diperbarui otomatis lewat polling 4 detik ke `admin_stats.php`. Polling berhenti saat tab tidak aktif, memakai `AbortController`, backoff saat gagal, dan `chart.update('none')` agar animasi chart tidak mengganggu. Daftar approval tetap di-refresh manual supaya modal tidak terganggu. Polling juga tidak memperpanjang sesi admin, sehingga idle timeout tetap berlaku.
+
+`index.php` menampilkan hitung mundur sampai bilik suara dibuka (saat status Draft dan `opens_at` dijadwalkan) atau batas akhir voting (saat status Dibuka dan `closes_at` dijadwalkan). Hitung mundur memakai patokan jam server yang ditanam di halaman, lalu halaman memuat ulang otomatis saat waktunya tiba. `admin_pemilihan.php` juga memuat ulang otomatis pada transisi jadwal berikutnya.
+
+## Jadwal Pemilihan Otomatis
+
+- Server mengevaluasi jadwal pada setiap request melalui `election_sync_schedule()` yang dipanggil dari `includes/init.php`.
+- **Draft + `opens_at` tiba + minimal satu pasangan calon** menjadi **Dibuka**. Jika `closes_at` juga sudah lewat, status langsung menjadi **Ditutup**.
+- **Dibuka + `closes_at` lewat** menjadi **Ditutup**. Perubahan ke **Final** tetap dilakukan manual oleh admin.
+- Transisi otomatis mempertahankan `opens_at`/`closes_at` sesuai jadwal, mengisi `updated_by` dengan `system`, dan mencatat audit `election_auto_open` atau `election_auto_close`.
+- Draft yang jadwal bukanya sudah lewat tetapi belum memiliki kandidat tetap Draft dan diberi peringatan di halaman admin.
+- Validasi jadwal: `closes_at` harus setelah `opens_at`; saat Draft, `opens_at` harus di masa depan; saat Draft atau Dibuka, `closes_at` harus di masa depan.
+- Tidak memerlukan cron: transisi diterapkan pada request pertama setelah waktunya tiba, dan halaman publik/admin terkait memuat ulang otomatis di waktu transisi.
 
 ## Teknologi
 
@@ -64,7 +76,7 @@ pemiliihan/
 │   ├── functions.php          # Helper DB, CSRF, upload, token, log
 │   ├── audit.php              # Helper audit log admin
 │   ├── auth.php               # Autentikasi dan rate limit
-│   ├── election.php           # Status, jadwal, dan guard pemilihan
+│   ├── election.php           # Status, sinkronisasi jadwal otomatis, dan guard pemilihan
 │   ├── report.php             # Data laporan dan ekspor CSV
 │   ├── partials/              # Komponen tampilan bersama (head, nav, modal)
 │   └── handlers/              # Handler aksi per halaman
@@ -84,6 +96,7 @@ pemiliihan/
 │   ├── js/
 │   │   ├── script.js          # Modal konfirmasi generik
 │   │   ├── lentera.js         # Interaksi halaman publik (token dan maskot)
+│   │   ├── election_countdown.js # Hitung mundur jadwal dan auto-refresh halaman
 │   │   ├── admin.js           # Chart dan modal edit kandidat
 │   │   ├── admin_realtime.js  # Polling statistik admin 4 detik
 │   │   ├── admin_report.js    # Grafik laporan (layar dan cetak)
@@ -191,7 +204,7 @@ Buka `http://localhost/pemiliihan/`.
 
 1. Login di `akses_rahasia.php`.
 2. Setujui atau tolak pendaftar di `admin_approval.php`.
-3. Atur status dan jadwal pemilihan di `admin_pemilihan.php`.
+3. Atur status dan jadwal pemilihan di `admin_pemilihan.php`. Saat jadwal buka/tutup tiba, server mengubah status otomatis; halaman admin akan memuat ulang sendiri pada waktu transisi.
 4. Setelah hasil final, buka kunci ke status Ditutup untuk koreksi, atau gunakan **Kembalikan ke Draft / Siklus Baru**. Jika belum ada suara, Draft bisa dipilih langsung dari Ditutup atau Final. Jika sudah ada suara, siklus baru mengarsipkan suara dan data pemilih, lalu mengembalikan status ke Draft tanpa menghapus kandidat.
 5. Kelola kandidat, lihat grafik, dan reset suara di `admin.php`.
 6. Lihat laporan, unduh CSV, atau cetak PDF di `admin_laporan.php`.
@@ -224,6 +237,7 @@ Aksi berikut dicatat otomatis:
 - Tambah, edit, dan hapus kandidat.
 - Approve dan hapus pendaftar.
 - Perubahan status dan jadwal pemilihan.
+- Transisi otomatis jadwal buka/tutup (`election_auto_open` / `election_auto_close`) dengan username `system`.
 - Buka kunci hasil final dan permulaan siklus pemilihan baru.
 - Reset suara (beserta jumlah suara yang dihapus).
 - Ekspor laporan (jenis, filter, dan status pemilihan).

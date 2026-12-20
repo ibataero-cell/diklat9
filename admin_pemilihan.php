@@ -11,6 +11,7 @@ $statusLabel = election_label($status);
 $scheduleState = election_schedule_state(true);
 $voteCount = election_vote_count(true);
 $candidateCount = election_candidate_count();
+$nextTransition = election_next_transition_at(true);
 
 $voterRow = db_one('SELECT COUNT(*) AS total FROM pendaftar');
 $voterCount = (int) ($voterRow['total'] ?? 0);
@@ -24,6 +25,19 @@ $scheduleNotes = [
     'within' => 'Jadwal berada dalam rentang yang diizinkan.',
     'after' => 'Jadwal tutup sudah lewat. Voting otomatis ditolak.',
 ];
+$scheduleNote = $scheduleNotes[$scheduleState] ?? '';
+$scheduleNoteWarn = $scheduleState !== 'within';
+$opensTimestamp = election_timestamp($settings['opens_at'] ?? null);
+
+if (
+    $status === 'draft'
+    && $opensTimestamp !== null
+    && $opensTimestamp <= time()
+    && $candidateCount < 1
+) {
+    $scheduleNote = 'Jadwal buka sudah lewat, tetapi status tetap Draft karena belum ada pasangan calon. Tambahkan minimal satu pasangan calon agar jadwal diterapkan otomatis.';
+    $scheduleNoteWarn = true;
+}
 
 $pageTitle = 'Status Pemilihan - Diklat 9 PASSMEKSA';
 $pageDescription = 'Kelola status, jadwal, dan penguncian hasil pemilihan Diklat 9 PASSMEKSA.';
@@ -41,11 +55,18 @@ include __DIR__ . '/includes/partials/head.php';
         <div class="admin-content">
             <?php echo render_flash(); ?>
 
+            <?php if ($nextTransition !== null): ?>
+                <div data-election-auto-refresh
+                     data-target="<?php echo e((string) ($nextTransition * 1000)); ?>"
+                     data-server-now="<?php echo e((string) (time() * 1000)); ?>"
+                     hidden></div>
+            <?php endif; ?>
+
             <div class="admin-page-head">
                 <div>
                     <span class="kicker">Ruang Kendali Pemilihan</span>
                     <h2 class="page-title">Buka, tutup, dan kunci dengan sadar.</h2>
-                    <p class="page-subtitle">Status di halaman ini dicek langsung oleh server pada setiap percobaan voting.</p>
+                    <p class="page-subtitle">Status dan jadwal diterapkan langsung oleh server pada setiap permintaan.</p>
                 </div>
                 <span class="<?php echo e(election_badge_class($status)); ?>"><?php echo e($statusLabel); ?></span>
             </div>
@@ -56,9 +77,9 @@ include __DIR__ . '/includes/partials/head.php';
                         <span class="kicker">Status saat ini</span>
                         <h3 class="election-status-title"><?php echo e($statusLabel); ?></h3>
                         <p class="page-subtitle"><?php echo e(election_summary_text(true)); ?></p>
-                        <p class="election-schedule-note <?php echo $scheduleState === 'within' ? '' : 'is-warn'; ?>">
+                        <p class="election-schedule-note <?php echo $scheduleNoteWarn ? 'is-warn' : ''; ?>">
                             <?php echo ui_icon('calendar', 'h-4 w-4'); ?>
-                            <span><?php echo e($scheduleNotes[$scheduleState] ?? ''); ?></span>
+                            <span><?php echo e($scheduleNote); ?></span>
                         </p>
                     </div>
 
@@ -111,7 +132,7 @@ include __DIR__ . '/includes/partials/head.php';
                     <div class="panel-head">
                         <div>
                             <h2>Jadwal Pemilihan</h2>
-                            <p>Kosongkan jika tidak ingin membatasi waktu.</p>
+                            <p>Diterapkan otomatis oleh server. Kosongkan jika tidak ingin membatasi waktu.</p>
                         </div>
                         <?php echo ui_icon('calendar', 'h-5 w-5 text-gold-ink'); ?>
                     </div>
@@ -125,12 +146,14 @@ include __DIR__ . '/includes/partials/head.php';
                             <input id="opens_at" type="datetime-local" name="opens_at"
                                    value="<?php echo e(election_datetime_input($settings['opens_at'])); ?>"
                                    class="input" <?php echo election_can_edit_schedule() ? '' : 'disabled'; ?>>
+                            <p class="election-help">Saat status Draft dan waktu ini tiba (dengan minimal satu pasangan calon), pemilihan dibuka otomatis.</p>
                         </div>
                         <div>
                             <label for="closes_at" class="label">Ditutup pada</label>
                             <input id="closes_at" type="datetime-local" name="closes_at"
                                    value="<?php echo e(election_datetime_input($settings['closes_at'])); ?>"
                                    class="input" <?php echo election_can_edit_schedule() ? '' : 'disabled'; ?>>
+                            <p class="election-help">Saat status Dibuka dan waktu ini tiba, bilik suara ditutup otomatis.</p>
                         </div>
 
                         <?php if (election_can_edit_schedule()): ?>
@@ -375,8 +398,8 @@ include __DIR__ . '/includes/partials/head.php';
                 <div class="panel-body">
                     <ul class="election-rules">
                         <li><strong>Draft</strong> — kandidat bebas diubah, voting tertutup, reset suara diarsipkan.</li>
-                        <li><strong>Dibuka</strong> — voting mengikuti jadwal, kandidat terkunci, reset ditolak.</li>
-                        <li><strong>Ditutup</strong> — voting ditolak, approval baru dihentikan, hasil belum final.</li>
+                        <li><strong>Dibuka</strong> — terbuka otomatis saat jadwal buka tiba, voting mengikuti jadwal, kandidat terkunci, reset ditolak.</li>
+                        <li><strong>Ditutup</strong> — tertutup otomatis saat jadwal tutup tiba, voting ditolak, approval baru dihentikan, hasil belum final.</li>
                         <li><strong>Final</strong> — hasil read-only; dapat dibuka kembali ke Ditutup untuk koreksi atau dikembalikan ke Draft lewat Siklus Baru.</li>
                         <li><strong>Siklus Baru</strong> — suara dan data pemilih diarsipkan, status kembali ke Draft, kandidat tetap ada.</li>
                     </ul>
@@ -387,7 +410,7 @@ include __DIR__ . '/includes/partials/head.php';
 
     <?php include __DIR__ . '/includes/partials/modal.php'; ?>
     <?php
-    $pageScripts = ['assets/js/script.js', 'assets/js/admin_realtime.js'];
+    $pageScripts = ['assets/js/script.js', 'assets/js/admin_realtime.js', 'assets/js/election_countdown.js'];
     include __DIR__ . '/includes/partials/footer_scripts.php';
     ?>
 </body>

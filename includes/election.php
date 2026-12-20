@@ -95,6 +95,131 @@ function election_timestamp(?string $value): ?int
     return $ts === false ? null : $ts;
 }
 
+/**
+ * Terapkan jadwal buka/tutup secara otomatis sesuai waktu server.
+ *
+ * Aturan:
+ * - Draft + opens_at tiba + minimal 1 kandidat -> Dibuka, atau langsung Ditutup
+ *   jika closes_at juga sudah lewat.
+ * - Dibuka + closes_at lewat -> Ditutup.
+ * - Hanya transisi Draft -> Dibuka dan Dibuka -> Ditutup yang otomatis.
+ */
+function election_sync_schedule(): void
+{
+    $settings = election_settings(true);
+    $from = election_valid_status((string) ($settings['status'] ?? 'draft'));
+
+    if ($from !== 'draft' && $from !== 'open') {
+        return;
+    }
+
+    $now = time();
+    $opens = election_timestamp($settings['opens_at'] ?? null);
+    $closes = election_timestamp($settings['closes_at'] ?? null);
+    $to = null;
+
+    if ($from === 'draft') {
+        if ($opens === null || $now < $opens || election_candidate_count() < 1) {
+            return;
+        }
+
+        $to = ($closes !== null && $now >= $closes) ? 'closed' : 'open';
+    } else {
+        if ($closes === null || $now < $closes) {
+            return;
+        }
+
+        $to = 'closed';
+    }
+
+    $updated = db_affected(
+        'UPDATE election_settings SET status = ?, updated_by = ? WHERE id = 1 AND status = ?',
+        [$to, 'system', $from]
+    );
+
+    if ($updated < 0) {
+        app_log('Election schedule sync failed: status transition ' . $from . ' -> ' . $to . ' tidak tersimpan.');
+        election_settings(true);
+        return;
+    }
+
+    if ($updated > 0) {
+        audit_system(
+            $to === 'open' ? 'election_auto_open' : 'election_auto_close',
+            'election',
+            1,
+            [
+                'dari' => $from,
+                'ke' => $to,
+                'buka' => $settings['opens_at'],
+                'tutup' => $settings['closes_at'],
+            ]
+        );
+    }
+
+    election_settings(true);
+}
+
+/**
+ * Timestamp transisi otomatis berikutnya yang akan mengubah status.
+ */
+function election_next_transition_at(bool $refresh = false): ?int
+{
+    $settings = election_settings($refresh);
+    $status = election_valid_status((string) ($settings['status'] ?? 'draft'));
+    $now = time();
+    $opens = election_timestamp($settings['opens_at'] ?? null);
+    $closes = election_timestamp($settings['closes_at'] ?? null);
+
+    if ($status === 'draft' && $opens !== null && $opens > $now && election_candidate_count() >= 1) {
+        return $opens;
+    }
+
+    if ($status === 'open' && $closes !== null && $closes > $now) {
+        return $closes;
+    }
+
+    return null;
+}
+
+/**
+ * Data hitung mundur untuk halaman publik, atau null bila tidak relevan.
+ *
+ * @return array{mode: string, label: string, target: int, date_label: string, note: string, server_now: int}|null
+ */
+function election_public_countdown(bool $refresh = false): ?array
+{
+    $settings = election_settings($refresh);
+    $status = election_valid_status((string) ($settings['status'] ?? 'draft'));
+    $now = time();
+    $opens = election_timestamp($settings['opens_at'] ?? null);
+    $closes = election_timestamp($settings['closes_at'] ?? null);
+
+    if ($status === 'draft' && $opens !== null && $opens > $now && election_candidate_count() >= 1) {
+        return [
+            'mode' => 'open',
+            'label' => 'Bilik suara dibuka dalam',
+            'target' => $opens,
+            'date_label' => 'Buka ' . election_format_datetime($settings['opens_at']),
+            'note' => 'Halaman akan memuat ulang otomatis saat bilik suara dibuka.',
+            'server_now' => $now,
+        ];
+    }
+
+    if ($status === 'open' && $closes !== null && $closes > $now) {
+        return [
+            'mode' => 'close',
+            'label' => 'Batas akhir voting dalam',
+            'target' => $closes,
+            'date_label' => 'Tutup ' . election_format_datetime($settings['closes_at']),
+            'note' => 'Voting akan ditutup otomatis saat hitung mundur berakhir.',
+            'server_now' => $now,
+        ];
+    }
+
+    return null;
+}
+
 function election_is_open(bool $refresh = false): bool
 {
     return election_status($refresh) === 'open'
@@ -108,6 +233,12 @@ function election_block_reason(bool $refresh = false): ?string
     $settings = election_settings($refresh);
 
     if ($status === 'draft') {
+        $opensTs = election_timestamp($settings['opens_at'] ?? null);
+
+        if ($opensTs !== null && $opensTs > time() && election_candidate_count() >= 1) {
+            return 'Bilik suara dijadwalkan dibuka pada ' . election_format_datetime($settings['opens_at']) . '.';
+        }
+
         return 'Pemilihan belum dibuka oleh panitia.';
     }
 
@@ -281,6 +412,17 @@ function election_save_schedule(?string $opensAt, ?string $closesAt, string $adm
 
     if ($opens !== null && $closes !== null && strtotime($closes) <= strtotime($opens)) {
         return ['ok' => false, 'error' => 'Jadwal tutup harus setelah jadwal buka.'];
+    }
+
+    $status = election_status(true);
+    $now = time();
+
+    if ($status === 'draft' && $opens !== null && strtotime($opens) <= $now) {
+        return ['ok' => false, 'error' => 'Jadwal buka harus di masa depan. Untuk membuka sekarang, gunakan tombol Buka Pemilihan Sekarang.'];
+    }
+
+    if (in_array($status, ['draft', 'open'], true) && $closes !== null && strtotime($closes) <= $now) {
+        return ['ok' => false, 'error' => 'Jadwal tutup harus di masa depan. Untuk menutup sekarang, gunakan tombol Tutup Bilik Suara.'];
     }
 
     $updated = db_affected(

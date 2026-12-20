@@ -9,6 +9,7 @@ if (!empty($_SESSION['voter_login'])) {
 $error = handle_voter_login() ?? '';
 $electionOpen = election_is_open();
 $electionReason = election_block_reason();
+$electionCountdown = election_public_countdown();
 
 $pageTitle = 'Diklat 9 PASSMEKSA - Pemilihan Ketua & Wakil';
 $pageDescription = 'Masuk ke bilik suara Diklat 9 PASSMEKSA dengan kode token WhatsApp Anda.';
@@ -79,6 +80,26 @@ include __DIR__ . '/includes/partials/head.php';
                                 <p class="slip-desc">Gunakan kode 10 karakter dari WhatsApp panitia.</p>
                             </div>
                         </div>
+
+                        <?php if ($electionCountdown !== null): ?>
+                            <div class="election-countdown"
+                                 data-election-countdown
+                                 data-target="<?php echo e((string) ($electionCountdown['target'] * 1000)); ?>"
+                                 data-server-now="<?php echo e((string) ($electionCountdown['server_now'] * 1000)); ?>"
+                                 data-mode="<?php echo e($electionCountdown['mode']); ?>"
+                                 role="timer"
+                                 aria-label="<?php echo e($electionCountdown['label']); ?>">
+                                <div class="election-countdown-head">
+                                    <span class="election-countdown-label">
+                                        <?php echo ui_icon('calendar', 'h-4 w-4'); ?>
+                                        <?php echo e($electionCountdown['label']); ?>
+                                    </span>
+                                    <span class="election-countdown-date"><?php echo e($electionCountdown['date_label']); ?></span>
+                                </div>
+                                <div class="election-countdown-clock" data-election-countdown-clock>--:--:--</div>
+                                <p class="election-countdown-note"><?php echo e($electionCountdown['note']); ?></p>
+                            </div>
+                        <?php endif; ?>
 
                         <?php echo render_flash(); ?>
 
@@ -249,7 +270,7 @@ include __DIR__ . '/includes/partials/head.php';
 
     <?php include __DIR__ . '/includes/partials/public_footer.php'; ?>
     <?php
-    $pageScripts = ['assets/js/lentera.js', 'assets/js/token-tools.js'];
+    $pageScripts = ['assets/js/lentera.js', 'assets/js/token-tools.js', 'assets/js/election_countdown.js'];
     include __DIR__ . '/includes/partials/footer_scripts.php';
     ?>
 </body>
