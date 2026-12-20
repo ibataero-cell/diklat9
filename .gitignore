@@ -11,7 +11,7 @@ backups/
 
 # Environment & dependency lain
 .env
-vendor/
+/vendor/
 *.zip
 Thumbs.db
 .DS_Store
