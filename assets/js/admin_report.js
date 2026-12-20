@@ -20,7 +20,6 @@
 
     var font = "'Plus Jakarta Sans', ui-sans-serif, system-ui, sans-serif";
     var palette = ['#214779', '#c9a45c', '#2f5f9e', '#b08a3e', '#143459', '#7d5f1f'];
-    var charts = [];
 
     function gridOptions() {
         return {
@@ -53,12 +52,10 @@
         };
     }
 
-    var voteCanvas = document.getElementById('reportVoteChart');
-
-    if (voteCanvas) {
-        var voteOptions = gridOptions();
-        voteOptions.indexAxis = 'y';
-        voteOptions.scales = {
+    function voteConfig() {
+        var options = gridOptions();
+        options.indexAxis = 'y';
+        options.scales = {
             x: {
                 beginAtZero: true,
                 grid: { color: 'rgba(20, 32, 51, 0.08)' },
@@ -70,7 +67,7 @@
             }
         };
 
-        charts.push(new window.Chart(voteCanvas.getContext('2d'), {
+        return {
             type: 'bar',
             data: {
                 labels: data.candidateLabels || [],
@@ -82,14 +79,25 @@
                     maxBarThickness: 34
                 }]
             },
-            options: voteOptions
-        }));
+            options: options
+        };
     }
 
-    var genCanvas = document.getElementById('reportGenChart');
+    function generationConfig() {
+        var options = gridOptions();
+        options.plugins.legend = {
+            display: true,
+            position: 'bottom',
+            labels: {
+                color: '#5f6f88',
+                font: { family: font, size: 10 },
+                boxWidth: 9,
+                boxHeight: 9,
+                padding: 12
+            }
+        };
 
-    if (genCanvas) {
-        charts.push(new window.Chart(genCanvas.getContext('2d'), {
+        return {
             type: 'bar',
             data: {
                 labels: data.generationLabels || [],
@@ -110,28 +118,16 @@
                     }
                 ]
             },
-            options: (function () {
-                var options = gridOptions();
-                options.plugins.legend = {
-                    display: true,
-                    position: 'bottom',
-                    labels: {
-                        color: '#5f6f88',
-                        font: { family: font, size: 10 },
-                        boxWidth: 9,
-                        boxHeight: 9,
-                        padding: 12
-                    }
-                };
-                return options;
-            })()
-        }));
+            options: options
+        };
     }
 
-    var timelineCanvas = document.getElementById('reportTimelineChart');
+    function timelineConfig() {
+        var options = gridOptions();
+        options.plugins.legend = { display: false };
+        options.scales.x.grid = { display: false };
 
-    if (timelineCanvas) {
-        charts.push(new window.Chart(timelineCanvas.getContext('2d'), {
+        return {
             type: 'line',
             data: {
                 labels: data.timelineLabels || [],
@@ -148,27 +144,35 @@
                     pointBorderWidth: 1.5
                 }]
             },
-            options: (function () {
-                var options = gridOptions();
-                options.plugins.legend = { display: false };
-                options.scales.x.grid = { display: false };
-                return options;
-            })()
-        }));
+            options: options
+        };
     }
 
-    function resizeCharts() {
-        charts.forEach(function (chart) {
-            chart.resize();
-            chart.update('none');
-        });
+    function mountChart(id, config, isPrint) {
+        var canvas = document.getElementById(id);
+
+        if (!canvas) {
+            return;
+        }
+
+        if (isPrint) {
+            config.options.responsive = false;
+            config.options.maintainAspectRatio = false;
+            config.options.animation = false;
+            config.options.devicePixelRatio = 3;
+        }
+
+        try {
+            new window.Chart(canvas.getContext('2d'), config);
+        } catch (error) {
+            // Biarkan grafik lain tetap tampil jika satu kanvas gagal dibuat.
+        }
     }
 
-    window.addEventListener('beforeprint', function () {
-        resizeCharts();
-    });
-
-    window.addEventListener('afterprint', function () {
-        resizeCharts();
-    });
+    mountChart('reportVoteChart', voteConfig(), false);
+    mountChart('reportVoteChartPrint', voteConfig(), true);
+    mountChart('reportGenChart', generationConfig(), false);
+    mountChart('reportGenChartPrint', generationConfig(), true);
+    mountChart('reportTimelineChart', timelineConfig(), false);
+    mountChart('reportTimelineChartPrint', timelineConfig(), true);
 })();

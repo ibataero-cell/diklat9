@@ -245,17 +245,26 @@ include __DIR__ . '/includes/partials/head.php';
                         <div class="report-chart-box">
                             <canvas id="reportVoteChart"></canvas>
                         </div>
+                        <div class="report-chart-print">
+                            <canvas id="reportVoteChartPrint" width="700" height="136" aria-hidden="true"></canvas>
+                        </div>
                     </section>
                     <section class="report-block">
                         <h4>Partisipasi per Generasi</h4>
                         <div class="report-chart-box">
                             <canvas id="reportGenChart"></canvas>
                         </div>
+                        <div class="report-chart-print">
+                            <canvas id="reportGenChartPrint" width="700" height="136" aria-hidden="true"></canvas>
+                        </div>
                     </section>
                     <section class="report-block report-chart-wide">
                         <h4>Suara Masuk per Hari</h4>
                         <div class="report-chart-box report-chart-box-wide">
                             <canvas id="reportTimelineChart"></canvas>
+                        </div>
+                        <div class="report-chart-print">
+                            <canvas id="reportTimelineChartPrint" width="700" height="120" aria-hidden="true"></canvas>
                         </div>
                     </section>
                 </div>

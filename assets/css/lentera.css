@@ -4975,6 +4975,10 @@ section[id] {
     height: 180px;
 }
 
+.report-chart-print {
+    display: none;
+}
+
 .report-block {
     margin-top: 22px;
 }
@@ -5318,11 +5322,19 @@ section[id] {
     }
 
     .report-chart-box {
-        height: 136px;
+        display: none !important;
     }
 
-    .report-chart-box-wide {
-        height: 120px;
+    .report-chart-print {
+        display: block !important;
+        margin-top: 4px;
+    }
+
+    .report-chart-print canvas {
+        display: block;
+        width: 100% !important;
+        height: auto !important;
+        max-width: 100%;
     }
 
     .report-block {
