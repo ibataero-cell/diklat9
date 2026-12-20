@@ -4989,6 +4989,94 @@ section[id] {
     color: var(--navy);
 }
 
+.report-print-only {
+    display: none;
+}
+
+.report-winner {
+    padding: 12px 14px;
+    border: 1px solid var(--line-strong);
+    border-radius: 12px;
+    background: linear-gradient(135deg, #fffdf6 0%, #f7f1e4 100%);
+}
+
+.report-winner-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 10px;
+    padding-bottom: 6px;
+    border-bottom: 1px solid var(--line);
+}
+
+.report-winner-head h4 {
+    margin: 0;
+    padding: 0;
+    border: 0;
+}
+
+.report-winner-grid {
+    display: grid;
+    gap: 8px;
+}
+
+.report-winner-card {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 14px;
+    padding: 11px 13px;
+    border: 1px solid var(--line);
+    border-radius: 9px;
+    background: #fff;
+}
+
+.report-winner-person span,
+.report-winner-stats span {
+    display: block;
+    font-size: 8.5px;
+    font-weight: 800;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--muted);
+}
+
+.report-winner-person strong {
+    display: block;
+    margin-top: 3px;
+    font-family: var(--serif);
+    font-size: 17px;
+    font-weight: 600;
+    line-height: 1.25;
+    color: var(--navy);
+}
+
+.report-winner-stats {
+    display: flex;
+    align-items: center;
+    gap: 18px;
+    padding-left: 16px;
+    border-left: 1px solid var(--line);
+}
+
+.report-winner-stats strong {
+    display: block;
+    margin-top: 2px;
+    font-family: var(--serif);
+    font-size: 22px;
+    font-weight: 600;
+    line-height: 1;
+    color: var(--navy);
+    font-variant-numeric: tabular-nums;
+}
+
+.report-winner-empty {
+    margin: 0;
+    font-size: 11px;
+    color: var(--muted);
+}
+
 .report-table {
     font-size: 10.5px;
 }
@@ -5146,8 +5234,8 @@ section[id] {
 
 @media print {
     @page {
-        size: A4 landscape;
-        margin: 10mm 12mm;
+        size: A4 portrait;
+        margin: 12mm 12mm;
     }
 
     html,
@@ -5168,6 +5256,10 @@ section[id] {
     .report-page-head,
     .live-indicator {
         display: none !important;
+    }
+
+    .report-print-only {
+        display: block !important;
     }
 
     .admin-main,
@@ -5193,11 +5285,22 @@ section[id] {
     }
 
     .report-summary {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
         margin-top: 12px;
+        break-inside: avoid;
+        page-break-inside: avoid;
     }
 
     .report-summary-item {
         padding: 8px;
+    }
+
+    .report-summary-item:nth-child(3n) {
+        border-right: 0;
+    }
+
+    .report-summary-item:nth-child(n+4) {
+        border-top: 1px solid var(--line);
     }
 
     .report-summary-item strong {
@@ -5205,25 +5308,64 @@ section[id] {
     }
 
     .report-chart-grid {
-        gap: 10px;
+        grid-template-columns: minmax(0, 1fr);
+        gap: 12px;
         margin-top: 14px;
+    }
+
+    .report-chart-wide {
+        grid-column: auto;
     }
 
     .report-chart-box {
-        height: 150px;
+        height: 136px;
     }
 
     .report-chart-box-wide {
-        height: 140px;
+        height: 120px;
     }
 
     .report-block {
-        margin-top: 14px;
+        margin-top: 11px;
+        break-inside: avoid;
+        page-break-inside: avoid;
     }
 
     .report-block h4 {
         font-size: 12px;
         margin-bottom: 5px;
+    }
+
+    .report-winner {
+        margin-top: 11px;
+        padding: 10px 12px;
+        break-inside: avoid;
+        page-break-inside: avoid;
+    }
+
+    .report-winner-head {
+        margin-bottom: 8px;
+        padding-bottom: 5px;
+    }
+
+    .report-winner-card {
+        gap: 10px;
+        padding: 9px 10px;
+        break-inside: avoid;
+        page-break-inside: avoid;
+    }
+
+    .report-winner-person strong {
+        font-size: 13px;
+    }
+
+    .report-winner-stats {
+        gap: 14px;
+        padding-left: 12px;
+    }
+
+    .report-winner-stats strong {
+        font-size: 18px;
     }
 
     .report-table {
@@ -5232,7 +5374,7 @@ section[id] {
 
     .report-table th,
     .report-table td {
-        padding: 4px 6px;
+        padding: 3px 6px;
     }
 
     .report-table thead {
@@ -5249,11 +5391,11 @@ section[id] {
     }
 
     .report-signature {
-        margin-top: 20px;
+        margin-top: 10px;
     }
 
     .report-sign-line {
-        height: 34px;
+        height: 24px;
     }
 
     .table-shell {

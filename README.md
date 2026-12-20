@@ -236,7 +236,7 @@ Model suara bersifat audit penuh: nama, nomor WhatsApp, email, generasi, pilihan
 
 Fingerprint perangkat (FingerprintJS) hanya dicatat sebagai `device_id` untuk log keamanan dan tidak memblokir hak pilih. Notice privasi ditampilkan di halaman bilik suara.
 
-Laporan dan file CSV tidak pernah memuat token akses, alamat IP, atau `device_id`. Data pemilih di laporan hanya dapat diakses admin.
+Laporan dan file CSV tidak pernah memuat token akses, alamat IP, atau `device_id`. Data pemilih di layar laporan admin hanya dapat diakses admin. Hasil Cetak / PDF hanya memuat ringkasan partisipasi, suara terbanyak, perolehan suara kandidat, rekap generasi, dan grafik, tanpa daftar pemilih.
 
 ## Backup dan Restore
 

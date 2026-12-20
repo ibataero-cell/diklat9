@@ -12,6 +12,19 @@ $filters = report_filters();
 $candidates = db_all('SELECT id, TRIM(nama) AS nama, TRIM(COALESCE(nama_wakil, \'\')) AS nama_wakil FROM candidates ORDER BY id ASC');
 $data = report_data($filters);
 
+$topVotes = 0;
+$topCandidates = [];
+foreach ($data['candidates'] as $candidateRow) {
+    $candidateVotes = (int) $candidateRow['suara'];
+    if ($candidateVotes > $topVotes) {
+        $topVotes = $candidateVotes;
+        $topCandidates = [$candidateRow];
+    } elseif ($candidateVotes > 0 && $candidateVotes === $topVotes) {
+        $topCandidates[] = $candidateRow;
+    }
+}
+$topIsTie = count($topCandidates) > 1;
+
 if (is_post() && isset($_POST['export'])) {
     verify_csrf();
     $type = (string) $_POST['export'] === 'pemilih' ? 'pemilih' : 'rekap';
@@ -153,7 +166,7 @@ include __DIR__ . '/includes/partials/head.php';
                 </div>
 
                 <?php if ($voteFilterActive): ?>
-                    <p class="report-note">
+                    <p class="report-note no-print">
                         Filter kandidat/tanggal aktif: daftar pemilih hanya menampilkan suara yang sesuai filter.
                         Partisipasi tetap dihitung dari seluruh pemilih terdaftar pada generasi terpilih.
                     </p>
@@ -185,6 +198,46 @@ include __DIR__ . '/includes/partials/head.php';
                         <strong><?php echo (int) $data['summary']['candidate_count']; ?></strong>
                     </div>
                 </div>
+
+                <section class="report-block report-winner report-print-only" aria-label="Suara Terbanyak">
+                    <div class="report-winner-head">
+                        <h4>Suara Terbanyak</h4>
+                        <?php if ($topVotes > 0): ?>
+                            <span class="badge <?php echo $topIsTie ? 'badge-neutral' : 'badge-navy'; ?>">
+                                <?php echo $topIsTie ? 'Seri' : 'Pemenang'; ?>
+                            </span>
+                        <?php endif; ?>
+                    </div>
+
+                    <?php if ($topVotes <= 0): ?>
+                        <p class="report-winner-empty">Belum ada suara yang tercatat pada filter ini.</p>
+                    <?php else: ?>
+                        <div class="report-winner-grid">
+                            <?php foreach ($topCandidates as $leader): ?>
+                                <article class="report-winner-card">
+                                    <div class="report-winner-person">
+                                        <span>Ketua</span>
+                                        <strong><?php echo e((string) $leader['nama']); ?></strong>
+                                    </div>
+                                    <div class="report-winner-person">
+                                        <span>Wakil</span>
+                                        <strong><?php echo e($leader['nama_wakil'] !== '' ? (string) $leader['nama_wakil'] : '-'); ?></strong>
+                                    </div>
+                                    <div class="report-winner-stats">
+                                        <div>
+                                            <span>Perolehan Suara</span>
+                                            <strong><?php echo (int) $leader['suara']; ?></strong>
+                                        </div>
+                                        <div>
+                                            <span>Persentase</span>
+                                            <strong><?php echo e(report_percent_text((float) $leader['persen'])); ?></strong>
+                                        </div>
+                                    </div>
+                                </article>
+                            <?php endforeach; ?>
+                        </div>
+                    <?php endif; ?>
+                </section>
 
                 <div class="report-chart-grid">
                     <section class="report-block">
@@ -269,7 +322,7 @@ include __DIR__ . '/includes/partials/head.php';
                     </div>
                 </section>
 
-                <section class="report-block">
+                <section class="report-block no-print">
                     <h4>Daftar Pemilih</h4>
                     <div class="table-shell">
                         <table class="table report-table">
