@@ -270,7 +270,15 @@ include __DIR__ . '/includes/partials/head.php';
                         </div>
                         <div>
                             <label for="misi_paslon" class="label">Misi</label>
-                            <textarea id="misi_paslon" name="misi" rows="2" placeholder="Satu poin per baris..." class="textarea"></textarea>
+                            <textarea id="misi_paslon"
+                                      name="misi"
+                                      rows="3"
+                                      placeholder="Tulis misi pertama..."
+                                      class="textarea"
+                                      data-numbered-list
+                                      aria-describedby="misi_paslon_hint"
+                                      autocomplete="off">1. </textarea>
+                            <p id="misi_paslon_hint" class="form-hint">Nomor urut dibuat otomatis. Tekan <strong>Enter</strong> untuk menambah poin misi baru.</p>
                         </div>
                         <button type="submit" name="tambah_paslon" class="btn btn-primary btn-block">
                             <?php echo ui_icon('plus', 'h-4 w-4'); ?>
@@ -389,7 +397,15 @@ include __DIR__ . '/includes/partials/head.php';
                 </div>
                 <div>
                     <label for="edit_misi" class="label">Misi</label>
-                    <textarea name="misi" id="edit_misi" rows="3" class="textarea"></textarea>
+                    <textarea name="misi"
+                              id="edit_misi"
+                              rows="4"
+                              placeholder="Tulis misi pertama..."
+                              class="textarea"
+                              data-numbered-list
+                              aria-describedby="edit_misi_hint"
+                              autocomplete="off">1. </textarea>
+                    <p id="edit_misi_hint" class="form-hint">Nomor urut dibuat otomatis. Tekan <strong>Enter</strong> untuk menambah poin misi baru.</p>
                 </div>
                 <div>
                     <label for="edit_foto" class="label">Ganti Foto (Opsional)</label>

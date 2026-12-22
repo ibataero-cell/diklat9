@@ -283,6 +283,43 @@ function format_phone_id(string $phone): string
     return $normalized;
 }
 
+/**
+ * Pecah teks misi menjadi poin-poin bersih tanpa nomor/bullet manual.
+ * Nomor dari input admin atau data lama dibuang agar penomoran tampilan
+ * tidak menjadi ganda.
+ *
+ * @return string[]
+ */
+function candidate_mission_lines(string $misi): array
+{
+    $text = str_replace(["\r\n", "\r"], "\n", $misi);
+    $points = [];
+
+    foreach (explode("\n", $text) as $line) {
+        $line = trim($line);
+        if ($line === '') {
+            continue;
+        }
+
+        do {
+            $before = $line;
+            $cleaned = preg_replace('/^(?:\d+\s*[.)\]:-]\s*|\(\d+\)\s*|[-*•·–—](?:\s+|$))/u', '', $line);
+            $line = $cleaned === null ? $before : trim($cleaned);
+        } while ($line !== $before && $line !== '');
+
+        if ($line !== '') {
+            $points[] = $line;
+        }
+    }
+
+    return $points;
+}
+
+function normalize_candidate_mission_text(string $misi): string
+{
+    return implode("\n", candidate_mission_lines($misi));
+}
+
 function whatsapp_token_notice_message(string $nama): string
 {
     $pesan = "*PEMBERITAHUAN PEMILIHAN DIKLAT 9 PASSMEKSA*\n\n";

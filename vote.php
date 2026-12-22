@@ -167,17 +167,12 @@ include __DIR__ . '/includes/partials/head.php';
                                         </div>
                                         <div>
                                             <strong>Misi</strong>
-                                            <?php if (trim((string) $row['misi']) !== ''): ?>
-                                                <ol>
-                                                    <?php
-                                                    $list_misi = preg_split('/\r\n|\r|\n/', (string) $row['misi']);
-                                                    foreach ($list_misi as $misi_point) {
-                                                        $misi_point = trim($misi_point);
-                                                        if ($misi_point !== '') {
-                                                            echo '<li>' . e($misi_point) . '</li>';
-                                                        }
-                                                    }
-                                                    ?>
+                                            <?php $misi_points = candidate_mission_lines((string) ($row['misi'] ?? '')); ?>
+                                            <?php if ($misi_points !== []): ?>
+                                                <ol class="vote-mission-list">
+                                                    <?php foreach ($misi_points as $misi_point): ?>
+                                                        <li><?php echo e($misi_point); ?></li>
+                                                    <?php endforeach; ?>
                                                 </ol>
                                             <?php else: ?>
                                                 <p class="!mb-0">Belum ada misi yang dicantumkan.</p>

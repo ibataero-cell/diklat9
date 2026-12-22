@@ -26,7 +26,7 @@ function handle_admin_candidate_actions(array $config): void
         $nama = trim((string) ($_POST['nama'] ?? ''));
         $wakil = trim((string) ($_POST['wakil'] ?? ''));
         $visi = trim((string) ($_POST['visi'] ?? ''));
-        $misi = trim((string) ($_POST['misi'] ?? ''));
+        $misi = normalize_candidate_mission_text((string) ($_POST['misi'] ?? ''));
 
         if ($nama === '' || $wakil === '') {
             flash('error', 'Nama ketua dan wakil wajib diisi.');
@@ -70,7 +70,7 @@ function handle_admin_candidate_actions(array $config): void
         $nama = trim((string) ($_POST['nama'] ?? ''));
         $wakil = trim((string) ($_POST['wakil'] ?? ''));
         $visi = trim((string) ($_POST['visi'] ?? ''));
-        $misi = trim((string) ($_POST['misi'] ?? ''));
+        $misi = normalize_candidate_mission_text((string) ($_POST['misi'] ?? ''));
         $existing = $id > 0 ? db_one('SELECT * FROM candidates WHERE id = ? LIMIT 1', [$id]) : null;
 
         if (!$existing) {
