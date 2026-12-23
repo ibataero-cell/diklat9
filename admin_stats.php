@@ -40,20 +40,14 @@ if ($mode === 'full') {
         $genVotes[] = (int) $gen['total'];
     }
 
-    $logRows = db_all(
-        'SELECT v.nama, v.generasi, v.timestamp, c.nama AS nama_kandidat
-         FROM votes v
-         JOIN candidates c ON v.candidate_id = c.id
-         ORDER BY v.id DESC
-         LIMIT 5'
-    );
+    $logRows = vote_log_latest(5);
     $logs = [];
     foreach ($logRows as $log) {
         $logs[] = [
             'nama' => (string) $log['nama'],
             'generasi' => (string) $log['generasi'],
-            'kandidat' => (string) $log['nama_kandidat'],
-            'waktu' => date('H:i:s', strtotime((string) $log['timestamp'])),
+            'kandidat' => (string) (($log['candidate_nama'] ?? '') !== '' ? $log['candidate_nama'] : '-'),
+            'waktu' => vote_log_short_time($log['voted_at'] ?? null),
         ];
     }
 

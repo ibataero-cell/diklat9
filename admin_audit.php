@@ -2,6 +2,9 @@
 require_once __DIR__ . '/includes/init.php';
 require_admin();
 
+require_once __DIR__ . '/includes/handlers/admin_audit.php';
+handle_admin_audit_actions();
+
 $logs = db_all('SELECT * FROM admin_audit_log ORDER BY id DESC LIMIT 200');
 
 $pendingRow = db_one("SELECT COUNT(*) AS total FROM pendaftar WHERE status = 'pending'");
@@ -72,13 +75,28 @@ include __DIR__ . '/includes/partials/head.php';
 
     <main id="main-content" class="admin-main">
         <div class="admin-content">
+            <?php echo render_flash(); ?>
+
             <div class="admin-page-head">
                 <div>
                     <span class="kicker">Jejak Aktivitas</span>
                     <h2 class="page-title">Audit log admin.</h2>
                     <p class="page-subtitle">Maksimal 200 aksi terakhir. Catatan ini hanya dapat dilihat oleh admin.</p>
                 </div>
-                <span class="badge badge-navy"><?php echo count($logs); ?> catatan</span>
+                <div class="flex flex-wrap items-center gap-2">
+                    <span class="badge badge-navy"><?php echo count($logs); ?> catatan</span>
+                    <form method="POST" action="admin_audit.php" id="form-reset-audit-log">
+                        <?php echo csrf_field(); ?>
+                        <input type="hidden" name="reset_audit_log" value="1">
+                        <button type="button"
+                                onclick="showModal('form-reset-audit-log', 'Reset Audit Log?', 'Semua catatan audit log akan dihapus permanen. Log suara, arsip suara, dan data pemilihan tidak ikut terhapus.', 'red')"
+                                class="btn btn-danger btn-sm"
+                                <?php echo empty($logs) ? 'disabled' : ''; ?>>
+                            <?php echo ui_icon('trash', 'h-4 w-4'); ?>
+                            Reset Log
+                        </button>
+                    </form>
+                </div>
             </div>
 
             <section class="panel overflow-hidden">
@@ -173,7 +191,12 @@ include __DIR__ . '/includes/partials/head.php';
     </main>
 
     <?php
-    $pageScripts = ['assets/js/admin_realtime.js'];
+    $modalConfirmLabel = 'Ya, Hapus Semua Log';
+    include __DIR__ . '/includes/partials/modal.php';
+    ?>
+
+    <?php
+    $pageScripts = ['assets/js/script.js', 'assets/js/admin_realtime.js'];
     include __DIR__ . '/includes/partials/footer_scripts.php';
     ?>
 </body>

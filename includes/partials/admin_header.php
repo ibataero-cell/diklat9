@@ -47,6 +47,10 @@ $mobileMenuLink = static function (string $key) use ($activeAdmin): string {
             <?php echo ui_icon('document', 'h-4 w-4'); ?>
             Laporan
         </a>
+        <a href="admin_log_suara.php" class="<?php echo e($menuLink('log_suara')); ?>"<?php echo $activeAdmin === 'log_suara' ? ' aria-current="page"' : ''; ?>>
+            <?php echo ui_icon('list', 'h-4 w-4'); ?>
+            Log Suara
+        </a>
         <a href="admin_audit.php" class="<?php echo e($menuLink('audit')); ?>"<?php echo $activeAdmin === 'audit' ? ' aria-current="page"' : ''; ?>>
             <?php echo ui_icon('history', 'h-4 w-4'); ?>
             Audit Log
@@ -104,6 +108,10 @@ $mobileMenuLink = static function (string $key) use ($activeAdmin): string {
                     <a href="admin_laporan.php" class="<?php echo e($mobileMenuLink('laporan')); ?>"<?php echo $activeAdmin === 'laporan' ? ' aria-current="page"' : ''; ?>>
                         <?php echo ui_icon('document', 'h-5 w-5'); ?>
                         Laporan
+                    </a>
+                    <a href="admin_log_suara.php" class="<?php echo e($mobileMenuLink('log_suara')); ?>"<?php echo $activeAdmin === 'log_suara' ? ' aria-current="page"' : ''; ?>>
+                        <?php echo ui_icon('list', 'h-5 w-5'); ?>
+                        Log Suara
                     </a>
                     <a href="admin_audit.php" class="<?php echo e($mobileMenuLink('audit')); ?>"<?php echo $activeAdmin === 'audit' ? ' aria-current="page"' : ''; ?>>
                         <?php echo ui_icon('history', 'h-5 w-5'); ?>

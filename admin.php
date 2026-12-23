@@ -36,13 +36,7 @@ foreach ($genRows as $gen) {
     $data_gen[] = (int) $gen['total'];
 }
 
-$logRows = db_all(
-    'SELECT v.*, c.nama AS nama_kandidat
-     FROM votes v
-     JOIN candidates c ON v.candidate_id = c.id
-     ORDER BY v.id DESC
-     LIMIT 5'
-);
+$logRows = vote_log_latest(5);
 
 $pageTitle = 'Dashboard Admin - Diklat 9 PASSMEKSA';
 $pageDescription = 'Dashboard admin Diklat 9 PASSMEKSA untuk memantau suara dan mengelola kandidat.';
@@ -183,24 +177,31 @@ include __DIR__ . '/includes/partials/head.php';
                     <div class="panel-head">
                         <div>
                             <h2>Log 5 Suara Terakhir</h2>
-                            <p>Pembaruan otomatis setiap 4 detik</p>
+                            <p>Pembaruan otomatis 4 detik &middot; log siklus ini</p>
                         </div>
-                        <span class="live-indicator"><span class="live-dot" aria-hidden="true"></span>Live</span>
+                        <div class="flex items-center gap-2">
+                            <a href="admin_log_suara.php" class="btn btn-secondary btn-sm">
+                                <?php echo ui_icon('list', 'h-4 w-4'); ?>
+                                Semua Log
+                            </a>
+                            <span class="live-indicator hidden sm:inline-flex"><span class="live-dot" aria-hidden="true"></span>Live</span>
+                        </div>
                     </div>
 
                     <div class="space-y-2 px-4 pb-4 sm:hidden" data-vote-log="cards">
                         <?php foreach ($logRows as $log): ?>
+                            <?php $logCandidate = (string) ($log['candidate_nama'] ?? ''); ?>
                             <div class="data-card">
                                 <div class="flex items-start justify-between gap-3">
                                     <div class="min-w-0">
                                         <p class="data-value truncate"><?php echo e($log['nama']); ?></p>
                                         <p class="data-label mt-1">Gen <?php echo e($log['generasi']); ?></p>
                                     </div>
-                                    <span class="badge badge-neutral shrink-0"><?php echo e(date('H:i:s', strtotime($log['timestamp']))); ?></span>
+                                    <span class="badge badge-neutral shrink-0"><?php echo e(vote_log_short_time($log['voted_at'])); ?></span>
                                 </div>
                                 <div class="mt-3 border-t border-line pt-3">
                                     <p class="data-label">Memilih</p>
-                                    <p class="log-choice mt-0.5 text-sm"><?php echo e($log['nama_kandidat']); ?></p>
+                                    <p class="log-choice mt-0.5 text-sm"><?php echo e($logCandidate !== '' ? $logCandidate : '-'); ?></p>
                                 </div>
                             </div>
                         <?php endforeach; ?>
@@ -220,13 +221,14 @@ include __DIR__ . '/includes/partials/head.php';
                             </thead>
                             <tbody data-vote-log="table">
                                 <?php foreach ($logRows as $log): ?>
+                                    <?php $logCandidate = (string) ($log['candidate_nama'] ?? ''); ?>
                                     <tr>
-                                        <td class="whitespace-nowrap text-xs text-muted"><?php echo e(date('H:i:s', strtotime($log['timestamp']))); ?></td>
+                                        <td class="whitespace-nowrap text-xs text-muted"><?php echo e(vote_log_short_time($log['voted_at'])); ?></td>
                                         <td class="font-semibold">
                                             <?php echo e($log['nama']); ?>
                                             <span class="log-gen">Gen <?php echo e($log['generasi']); ?></span>
                                         </td>
-                                        <td class="log-choice"><?php echo e($log['nama_kandidat']); ?></td>
+                                        <td class="log-choice"><?php echo e($logCandidate !== '' ? $logCandidate : '-'); ?></td>
                                     </tr>
                                 <?php endforeach; ?>
                                 <?php if (empty($logRows)): ?>
